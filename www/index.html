@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>ORB 단타 모니터</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>📈 ORB 단타 모니터</h1>
+    <button id="refresh" class="icon" aria-label="새로고침">⟳</button>
+  </div>
+  <div class="sub" id="clock">-</div>
+  <div class="row gap">
+    <select id="day"></select>
+    <select id="source">
+      <option value="watch">내 관심종목</option>
+      <option value="up:KOSPI">상승률 상위 · 코스피</option>
+      <option value="up:KOSDAQ">상승률 상위 · 코스닥</option>
+      <option value="marketValue:KOSPI">시가총액 상위 · 코스피</option>
+      <option value="marketValue:KOSDAQ">시가총액 상위 · 코스닥</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <section id="tab-list" class="tab active">
+    <div class="stats">
+      <div><b id="st-buy">0</b><span>매수 신호</span></div>
+      <div><b id="st-near">0</b><span>돌파 임박</span></div>
+      <div><b id="st-all">0</b><span>감시 종목</span></div>
+    </div>
+    <div id="notice" class="notice hidden"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="tab-chart" class="tab">
+    <select id="pick"></select>
+    <div id="chart-title" class="chart-title"></div>
+    <div id="chart"></div>
+    <div class="legend">
+      <span style="color:#e11d48">━ 최고점(ORH)</span><span style="color:#f59e0b">┅ 중앙선(손절)</span>
+      <span style="color:#2563eb">━ 최저점(ORL)</span><span style="color:#16a34a">┈ 익절선</span>
+    </div>
+    <div id="events"></div>
+    <h3>최근 거래일 백테스트</h3>
+    <div id="backtest" class="sub">-</div>
+  </section>
+
+  <section id="tab-set" class="tab">
+    <h3>관심종목</h3>
+    <textarea id="codes" rows="3" placeholder="005930, 000660"></textarea>
+    <p class="sub">6자리 종목코드를 쉼표로 구분해 입력하세요.</p>
+    <h3>전략 값</h3>
+    <label>시가 범위 <output id="o-orMinutes"></output>분<input type="range" id="orMinutes" min="15" max="120" step="5"></label>
+    <label>돌파 여유 (ORH 대비) <output id="o-bufferPct"></output>%<input type="range" id="bufferPct" min="0" max="2" step="0.1"></label>
+    <label>거래량 배수 <output id="o-volMult"></output>배<input type="range" id="volMult" min="1" max="5" step="0.1"></label>
+    <label>매도 시작 수익률 <output id="o-tpPct"></output>%<input type="range" id="tpPct" min="2" max="15" step="0.5"></label>
+    <label>익절 시 매도 비율 <output id="o-scaleOut"></output><input type="range" id="scaleOut" min="0.1" max="1" step="0.1"></label>
+    <label>잔량 트레일링 스톱 <output id="o-trailPct"></output>%<input type="range" id="trailPct" min="0.5" max="5" step="0.5"></label>
+    <label class="check"><input type="checkbox" id="notify"> 평일 10:01 알림 (시가 범위 완성 시각)</label>
+    <label class="check"><input type="checkbox" id="demo"> 데모 데이터로 보기</label>
+    <div class="row gap"><button id="save" class="primary">저장</button><button id="reset">기본값</button></div>
+    <h3>전략 규칙</h3>
+    <ol class="sub rules">
+      <li>장 시작 후 시가 범위 동안 최고점·최저점 기록</li>
+      <li>종가가 최고점 + 여유%를 넘고, 거래량이 평균의 배수 이상인 양봉이면 매수</li>
+      <li>종가가 중앙선 아래로 밀리면 손절</li>
+      <li>수익 +5%부터 일부 매도, 나머지는 고점 대비 하락 시 매도(본전 이상 확보)</li>
+      <li>신규 매수 14:30까지, 15:20 전량 정리, 하루 1회</li>
+    </ol>
+    <p class="warn">⚠️ 신호를 보여주는 도구일 뿐 투자 권유가 아닙니다. 주문은 넣지 않습니다. 데이터는 지연·누락될 수 있습니다.</p>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="list" class="active">📋<span>현황</span></button>
+  <button data-tab="chart">📊<span>차트</span></button>
+  <button data-tab="set">⚙️<span>설정</span></button>
+</nav>
+
+<script src="lib/lightweight-charts.standalone.production.js"></script>
+<script src="strategy.js"></script>
+<script src="naver.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

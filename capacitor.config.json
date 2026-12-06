@@ -1,0 +1,10 @@
+{
+  "appId": "com.dain.orbmonitor",
+  "appName": "ORB 단타",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "LocalNotifications": { "iconColor": "#38bdf8" }
+  },
+  "android": { "allowMixedContent": false }
+}
