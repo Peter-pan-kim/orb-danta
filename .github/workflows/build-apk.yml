@@ -1,0 +1,50 @@
+name: 안드로이드 APK 만들기
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 웹 파일을 안드로이드 프로젝트에 복사
+        run: npx cap sync android
+
+      - name: APK 빌드
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../ORB-danta.apk
+
+      - name: 빌드 결과 저장 (Actions 탭에서 다운로드)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORB-danta-apk
+          path: ORB-danta.apk
+
+      - name: Releases에 올리기 (휴대폰에서 바로 다운로드)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: ORB 단타 앱 v1.0.${{ github.run_number }}
+          files: ORB-danta.apk
