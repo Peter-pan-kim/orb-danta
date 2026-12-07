@@ -3,8 +3,15 @@
   "appName": "ORB 단타",
   "webDir": "www",
   "plugins": {
-    "CapacitorHttp": { "enabled": true },
-    "LocalNotifications": { "iconColor": "#38bdf8" }
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_orb",
+      "iconColor": "#38bdf8"
+    }
   },
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  }
 }

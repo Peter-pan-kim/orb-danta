@@ -39,3 +39,8 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);b
 nav button{border:0;border-radius:0;background:none;padding:8px 0;font-size:1.1rem;color:var(--mut)}
 nav button span{display:block;font-size:.72rem}
 nav button.active{color:var(--acc)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips label{margin:0;display:flex;gap:4px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.82rem}
+.status{background:var(--card);border-radius:10px;padding:8px 10px;margin:8px 0}
+label.big{font-size:1rem;font-weight:700}

@@ -18,6 +18,7 @@
     <select id="day"></select>
     <select id="source">
       <option value="watch">내 관심종목</option>
+      <option value="all">전체 (상승률·시총 코스피/코스닥)</option>
       <option value="up:KOSPI">상승률 상위 · 코스피</option>
       <option value="up:KOSDAQ">상승률 상위 · 코스닥</option>
       <option value="marketValue:KOSPI">시가총액 상위 · 코스피</option>
@@ -54,6 +55,16 @@
     <h3>관심종목</h3>
     <textarea id="codes" rows="3" placeholder="005930, 000660"></textarea>
     <p class="sub">6자리 종목코드를 쉼표로 구분해 입력하세요.</p>
+    <h3>🔔 실시간 신호 알림</h3>
+    <label class="check big"><input type="checkbox" id="mon-on"> 매수·매도 신호가 뜨면 알림 받기</label>
+    <div class="sub">감시할 목록</div>
+    <div id="mon-src" class="chips"></div>
+    <label>목록별 종목 수 <output id="o-rankSize"></output>개<input type="range" id="rankSize" min="10" max="30" step="5"></label>
+    <div id="mon-status" class="status sub">꺼짐</div>
+    <button id="mon-test">지금 한 번 확인</button>
+    <p class="sub">• 장중(평일 09:00~15:30) 1분마다 모든 목록을 확인하고, <b>새로 생긴</b> 매수·익절·손절·잔량매도·마감정리 신호만 알려 줍니다.<br>
+    • 켜 두면 상단에 "ORB 신호 감시 중" 알림이 고정돼 앱을 닫아도 계속 감시합니다. 장 밖 시간엔 쉬다가 다음 거래일 9시에 다시 시작해요.<br>
+    • 알림이 늦거나 끊기면: 휴대폰 <b>설정 → 앱 → ORB 단타 → 배터리 → 제한 없음</b>으로 바꿔 주세요. (삼성은 '절전 예외 앱'에도 추가)</p>
     <h3>전략 값</h3>
     <label>시가 범위 <output id="o-orMinutes"></output>분<input type="range" id="orMinutes" min="15" max="120" step="5"></label>
     <label>돌파 여유 (ORH 대비) <output id="o-bufferPct"></output>%<input type="range" id="bufferPct" min="0" max="2" step="0.1"></label>
@@ -82,9 +93,11 @@
   <button data-tab="set">⚙️<span>설정</span></button>
 </nav>
 
+<script src="lib/capacitor.js"></script>
 <script src="lib/lightweight-charts.standalone.production.js"></script>
 <script src="strategy.js"></script>
 <script src="naver.js"></script>
+<script src="scanner.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

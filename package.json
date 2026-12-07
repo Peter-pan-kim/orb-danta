@@ -13,6 +13,7 @@
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/local-notifications": "^7.0.7",
+    "@capawesome-team/capacitor-android-foreground-service": "^7.0.1",
     "lightweight-charts": "^4.2.3"
   },
   "devDependencies": {

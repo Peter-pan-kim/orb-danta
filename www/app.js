@@ -49,7 +49,14 @@
   }
   async function universe() {
     const src = $('source').value;
-    if (src !== 'watch' && !demo) {
+    if (src === 'all' && !demo) {
+      const u = {};
+      for (const s of ['up:KOSPI', 'up:KOSDAQ', 'marketValue:KOSPI', 'marketValue:KOSDAQ']) {
+        const [kind, mkt] = s.split(':'); Object.assign(u, await Naver.ranking(kind, mkt, rankSize));
+      }
+      if (Object.keys(u).length) return u;
+      showNotice('네이버 순위 목록을 불러오지 못해 관심종목으로 보여줍니다.');
+    } else if (src !== 'watch' && !demo) {
       const [kind, mkt] = src.split(':');
       const u = await Naver.ranking(kind, mkt, 15);
       if (Object.keys(u).length) return u;
@@ -186,13 +193,14 @@
     demo = $('demo').checked;
     store.set('codes', codes); store.set('params', params); store.set('demo', demo);
     await setNotify($('notify').checked);
+    readMonUI(); Scanner._setOpts(monOpts());
     switchTab('list'); refresh();
   };
   $('reset').onclick = () => { params = Object.assign({}, ORB.DEFAULTS); loadSettingsUI(); };
 
   async function setNotify(on) {
     store.set('notify', on);
-    const LN = native && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    const LN = Scanner.LN;
     if (!LN) return;
     try {
       const ids = [2, 3, 4, 5, 6].map(w => ({ id: 1000 + w }));
@@ -201,11 +209,71 @@
       const perm = await LN.requestPermissions();
       if (perm.display !== 'granted') { alert('알림 권한이 허용되지 않았습니다.'); $('notify').checked = false; store.set('notify', false); return; }
       await LN.schedule({ notifications: [2, 3, 4, 5, 6].map(w => ({
-        id: 1000 + w, title: '📈 ORB 시가 범위 완성', body: '10시 지났어요. 돌파 신호를 확인하세요.',
+        id: 1000 + w, title: '📈 ORB 시가 범위 완성', body: '10시 지났어요. 돌파 신호를 확인하세요.', smallIcon: 'ic_stat_orb',
         schedule: { on: { weekday: w, hour: 10, minute: 1 }, allowWhileIdle: true },
       })) });
     } catch (e) { console.log('notify error', e); }
   }
+
+  // ---------- 실시간 신호 감시 ----------
+  let monSources = store.get('monSources', Object.keys(Scanner.SOURCES));
+  let rankSize = store.get('rankSize', 20);
+  function monOpts() {
+    return { getCodes: () => codes, getParams: () => params, sources: monSources, rankSize,
+      onScan: st => showMonStatus(st), onStopped: () => { $('mon-on').checked = false; store.set('monOn', false); showMonStatus(); } };
+  }
+  function showMonStatus(st) {
+    st = st || Scanner.state;
+    const on = Scanner.isRunning();
+    let t = on ? '🟢 감시 중' : '⚪ 꺼짐';
+    if (st.lastScan) t += ` · 마지막 확인 ${st.lastScan} · ${st.scanned}종목 · 보유신호 ${st.holds} · 오늘 보낸 알림 ${st.sent}`;
+    else if (on) t += ' · 장중에 1분마다 확인합니다';
+    if (st.error) t += ` · ⚠️ ${st.error}`;
+    $('mon-status').textContent = t;
+  }
+  function renderMonUI() {
+    $('mon-src').innerHTML = Object.entries(Scanner.SOURCES).map(([k, v]) =>
+      `<label><input type="checkbox" value="${k}" ${monSources.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
+    $('rankSize').value = rankSize; $('o-rankSize').textContent = rankSize;
+    $('mon-on').checked = Scanner.isRunning() || store.get('monOn', false);
+    showMonStatus();
+  }
+  function readMonUI() {
+    monSources = [...$('mon-src').querySelectorAll('input:checked')].map(i => i.value);
+    rankSize = +$('rankSize').value;
+    store.set('monSources', monSources); store.set('rankSize', rankSize);
+  }
+  async function startMonitor() {
+    try {
+      if (!Scanner.native) showNotice('브라우저에서는 알림이 화면 기록으로만 동작합니다. 앱(APK)에서 실제 알림이 옵니다.');
+      await Scanner.start(monOpts());
+      store.set('monOn', true); $('mon-on').checked = true;
+    } catch (e) {
+      alert(e.message || e); $('mon-on').checked = false; store.set('monOn', false);
+    }
+    showMonStatus();
+  }
+  $('rankSize').oninput = () => { $('o-rankSize').textContent = $('rankSize').value; };
+  $('mon-src').onchange = () => { readMonUI(); Scanner._setOpts(monOpts()); };
+  $('rankSize').onchange = () => { readMonUI(); Scanner._setOpts(monOpts()); };
+  $('mon-on').onchange = async () => {
+    readMonUI();
+    if ($('mon-on').checked) {
+      if (!monSources.length) { alert('감시할 목록을 하나 이상 골라 주세요.'); $('mon-on').checked = false; return; }
+      await startMonitor();
+    } else { await Scanner.stop(); store.set('monOn', false); showMonStatus(); }
+  };
+  $('mon-test').onclick = async () => {
+    readMonUI(); Scanner._setOpts(monOpts());
+    $('mon-status').textContent = '확인 중…';
+    await Scanner.scanOnce(true);
+  };
+  function openStock(code) {
+    if (![...$('pick').options].some(o => o.value === code))
+      $('pick').insertAdjacentHTML('afterbegin', `<option value="${code}">${names[code] || code} (${code})</option>`);
+    $('pick').value = code; $('day').value = '0'; switchTab('chart');
+  }
+  Scanner.onNotificationTap(openStock);
 
   // ---------- 시작 ----------
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -215,6 +283,8 @@
   window.addEventListener('resize', () => chart && chart.applyOptions({ width: $('chart').clientWidth }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   loadSettingsUI();
+  renderMonUI();
   refresh();
+  if (store.get('monOn', false)) startMonitor();   // 켜 둔 상태면 앱 실행 시 자동 시작
   timer = setInterval(() => { if (marketState()[1] && !document.hidden && +$('day').value === 0) refresh(); }, 60e3);
 })();
